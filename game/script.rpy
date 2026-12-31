@@ -184,6 +184,10 @@ default barguyactive = True
 default orderlist = []
 default orderdones = 0
 default melonbeingtouched = False
+default faketime = 0.0
+default fakejumpimage = Null
+
+default drinklist = ["fines wine","beer zywiec","kvas","shot la'teofilow"]
 
 default mposx = 0
 default mposy = 0
@@ -344,28 +348,62 @@ init python: #PYTHON FUNCTIONS AND THINGIESS
             return self.valuePreset[int((renpy.get_game_runtime() - starttime)/60)]
     
     def makeMenMove():
-        global randomAssShit, lastCheckUpdate, starttime, theGuys, guywho
+        global randomAssShit, lastCheckUpdate, starttime, theGuys, guywho, orderdones
+
+        runtime = renpy.get_game_runtime()
         
         randomAssShit = renpy.random.randint(1,100)
-        if (renpy.get_game_runtime() - starttime) >= 360:
+        if (runtime - starttime) >= 360:
             return True#die
-        if (lastCheckUpdate + 1) > renpy.get_game_runtime():
+        if (lastCheckUpdate + 1) > runtime:
             return
-        lastCheckUpdate = renpy.get_game_runtime()
+        lastCheckUpdate = runtime
         for man in theGuys:
             man.random = (renpy.random.randint(1, 24) <= man.value())
-            if man.random == 1 and (man.lastMove + 4) < renpy.get_game_runtime():
+            if man.random == 1 and (man.lastMove + 4) < runtime:
                 man.prevLocation = man.location
-                man.lastMove = renpy.get_game_runtime()
+                man.lastMove = runtime
+
                 if (man.id == 3):
-                    man.location = onemoretable[man.location][renpy.random.randint(0,-1+len(onemoretable[man.location]))]
+                    if (len(orderlist) - orderdones > 0) and man.location == 7:
+                        orderdones += 1
+                    else:
+                        man.location = onemoretable[man.location][renpy.random.randint(0,-1+len(onemoretable[man.location]))]
                 else:    
                     man.location = casinoRoomsTable[man.location][renpy.random.randint(0,-1+len(casinoRoomsTable[man.location]))]
 
-                if man.location > 10 and man.attack == 0:
-                    man.attack = renpy.get_game_runtime() + 5 #+ renpy.random.randint(0,5)
+                if (man.id == 1 or man.id == 2):
+                    if man.location == 9 and man.prevLocation == 7:
+                        man.prevLocation = 9
+                        if renpy.random.randint(0,9) < 6:
+                            if man.id == 1:
+                                renpy.sound.queue("stepsleft.mp3", channel="audio", loop=False)
+                            else:
+                                renpy.sound.queue("stepsfartleft.mp3", channel="audio", loop=False)
+                    elif man.location == 12 and man.prevLocation == 8:
+                        man.prevLocation = 12
+                        if renpy.random.randint(0,9) < 6:
+                            if man.id == 1:
+                                renpy.sound.queue("ventcrawl.mp3", channel="audio", loop=False)
+                            else:
+                                renpy.sound.queue("ventfartcrawl.mp3", channel="audio", loop=False)
+                    elif man.location == 10 and man.prevLocation == 6:
+                        man.prevLocation = 10
+                        if renpy.random.randint(0,9) < 6:
+                            if man.id == 1:
+                                renpy.sound.queue("stepsright.mp3", channel="audio", loop=False)
+                            else:
+                                renpy.sound.queue("stepsfartright.mp3", channel="audio", loop=False)
                 
-                if (man.attack < renpy.get_game_runtime()) and (man.location > 10):
+                if zippsguy.location != zippsguy.prevLocation and (zippsguy.location == drywall.location or zippsguy.location == matysiak.location or zippsguy.location == barguytwin.location):
+                    zippsguy.prevLocation = zippsguy.location
+                    renpy.sound.queue("ohhey.mp3", channel="audio", loop=False)
+
+
+                if man.location > 10 and man.attack == 0:
+                    man.attack = runtime + 5 #+ renpy.random.randint(0,5)
+                
+                if (man.attack < runtime) and (man.location > 10):
                     if man.isreal:
                         guywho = man.id
                         return True#die
@@ -374,33 +412,6 @@ init python: #PYTHON FUNCTIONS AND THINGIESS
                         man.location = renpy.random.randint(1,7)
                         phantomaction(man.id)
         
-        if drywall.location == 9 and drywall.prevLocation == 7:
-            drywall.prevLocation = 9
-            if renpy.random.randint(0,9) < 6:
-                renpy.sound.queue("stepsleft.mp3", channel="audio", loop=False)
-        if drywall.location == 12 and drywall.prevLocation == 8:
-            drywall.prevLocation = 12
-            if renpy.random.randint(0,9) < 6:
-                renpy.sound.queue("ventcrawl.mp3", channel="audio", loop=False)
-        if drywall.location == 10 and drywall.prevLocation == 6:
-            drywall.prevLocation = 10
-            if renpy.random.randint(0,9) < 6:
-                renpy.sound.queue("stepsright.mp3", channel="audio", loop=False)
-        if matysiak.location == 9 and matysiak.prevLocation == 7:
-            matysiak.prevLocation = 9
-            if renpy.random.randint(0,9) < 6:
-                renpy.sound.queue("stepsfartleft.mp3", channel="audio", loop=False)
-        if matysiak.location == 12 and matysiak.prevLocation == 8:
-            matysiak.prevLocation = 12
-            if renpy.random.randint(0,9) < 6:
-                renpy.sound.queue("ventfartcrawl.mp3", channel="audio", loop=False)
-        if matysiak.location == 10 and matysiak.prevLocation == 6:
-            matysiak.prevLocation = 10
-            if renpy.random.randint(0,9) < 6:
-                renpy.sound.queue("stepsfartright.mp3", channel="audio", loop=False)
-        if zippsguy.location != zippsguy.prevLocation and (zippsguy.location == drywall.location or zippsguy.location == matysiak.location or zippsguy.location == barguytwin.location):
-            zippsguy.prevLocation = zippsguy.location
-            renpy.sound.queue("ohhey.mp3", channel="audio", loop=False)
     def menGoToSound():
         global theGuys
         for man in theGuys:
@@ -409,8 +420,17 @@ init python: #PYTHON FUNCTIONS AND THINGIESS
                 man.location = casinoAudioCueTable[man.location][renpy.random.randint(0,-1+len(casinoAudioCueTable[man.location]))]
     
     def phantomaction(idofaman):
-        print("idunno something hapen")
-        renpy.sound.queue("barguy/bar8.mp3", channel="audio", loop=False)
+        global faketime, flashBattery, fakejumpimage
+        #print("idunno something hapen")
+        #renpy.sound.queue("barguy/bar8.mp3", channel="audio", loop=False)
+        if idofaman == 4:
+            fakejumpimage = Image("zipscary.png")
+        else:
+            fakejumpimage = Image("shapestar1.png")
+        renpy.sound.queue("fakejump.mp3", channel="audio", loop=False)
+        faketime = renpy.get_game_runtime()
+        flashBattery -= 5.0
+
 
 
     class particielThing(renpy.Displayable):
@@ -479,9 +499,9 @@ init python: #PYTHON FUNCTIONS AND THINGIESS
         def render(self, width, height, st, at):
             canva = renpy.Render(width, height)
             for mel in self.melons:
-                if mel.y > 780:
+                if mel.y > mel.hitlevel:
                     child = renpy.render(Transform("melonbroken.png", alpha=1.0),120,120,st,at)
-                    canva.blit(child,(mel.x-60,720))
+                    canva.blit(child,(mel.x-60,mel.hitlevel-60))
                 else:
                     child = renpy.render(melonImage,120,120,st,at)
                     canva.blit(child,(mel.x-60,mel.y-60))
@@ -493,7 +513,7 @@ init python: #PYTHON FUNCTIONS AND THINGIESS
                     mel.v += 9.8 * dt * 100
                     mel.y += mel.v * dt
                     mel.t0 = st
-                    if mel.y > 780:
+                    if mel.y > mel.hitlevel:
                         mel.hit = st
                         renpy.sound.queue("melondrop.wav", channel="audio", loop=False)
             for mel in self.melons:
@@ -514,6 +534,7 @@ init python: #PYTHON FUNCTIONS AND THINGIESS
             self.v = 0.0
             self.hit= 0.0
             self.t0 = 0.0
+            self.hitlevel = 780 + ((xposit-960)**2)/1500 + renpy.random.randint(0,160)
 
                 
 
@@ -521,6 +542,15 @@ init python: #PYTHON FUNCTIONS AND THINGIESS
 #DONT TOUCH OR CASINO GAMBLING WILL BREAK
 transform size:
     zoom 8
+
+transform fakejumpe:
+    alpha 1.0
+    xalign 0.5
+    yalign 0.5
+    zoom 0.0
+    ease 1.0 zoom 2.0 ypos 850
+    pause 0.5
+    linear 0.5 alpha 0.0
 
 #######################################################################
 #SCREEENSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS
@@ -553,6 +583,22 @@ screen mon_screen:
     fixed:
         image screenstable[doorScreen]
     timer 2.0 action SetVariable("doorScreen", renpy.random.randint(0,3)) repeat True
+
+screen fake_shit:
+    zorder 288
+    if (faketime + 10 > renpy.get_game_runtime()):
+        if (faketime + 2 > renpy.get_game_runtime()):
+            fixed:
+                image fakejumpimage at fakejumpe
+                image "vigen.png" alpha (renpy.get_game_runtime()-faketime)/2
+        elif (faketime + 8 > renpy.get_game_runtime()):
+            fixed:
+                image "vigen.png"
+        else:
+            fixed:
+                image "vigen.png" alpha (faketime + 10 - renpy.get_game_runtime())/2
+        add Solid("#000"):
+            alpha (math.cos((renpy.get_game_runtime()-faketime+1)*math.pi)+1)/2
 
 screen show_time:
     zorder 256
@@ -827,42 +873,42 @@ screen cameraview:
                 image "cam dry1"
             if matysiak.location == 1:
                 image "cam mat1"
-    if cameraSelect == 2:
+    elif cameraSelect == 2:
         fixed:
             image "cam cas2"
             if drywall.location == 2:
                 image "cam dry2"
             if matysiak.location == 2:
                 image "cam mat1" xpos 570 ypos 70
-    if cameraSelect == 3:
+    elif cameraSelect == 3:
         fixed:
             image "cam cas3"
             if drywall.location == 3:
                 image "cam dry3"
             if matysiak.location == 3:
                 image "cam mat3"
-    if cameraSelect == 4:
+    elif cameraSelect == 4:
         fixed:
             image "cam cas4"
             if drywall.location == 4:
                 image "cam dry1"
             if matysiak.location == 4:
                 image "cam mat4"
-    if cameraSelect == 5:
+    elif cameraSelect == 5:
         fixed:
             image "cam cas5"
             if drywall.location == 5:
                 image "cam dry1" xpos -200
             if matysiak.location == 5:
                 image "cam mat1" xpos -250 ypos 150
-    if cameraSelect == 6:
+    elif cameraSelect == 6:
         fixed:
             image "cam cas6"
             if drywall.location == 6:
                 image "cam dry1"
             if matysiak.location == 6:
                 image "cam mat6"
-    if cameraSelect == 7:
+    elif cameraSelect == 7:
         fixed:
             image "cam cas7"
             if drywall.location == 7:
@@ -874,27 +920,28 @@ screen cameraview:
                     xalign 0.4 yalign 0.15
                     idle "UI/camerabutton.png"
                     if (len(orderlist) - orderdones < 3):
-                        action [Function(orderlist.append, renpy.random.randint(0,2))]
+                        action [Function(orderlist.append, renpy.random.randint(0,3))]
             vbox:
                 xalign 0.6 ypos 200
                 for i in range(len(orderlist) - orderdones):
-                    add "UI/camerabutton.png"
+                    #add "UI/camerabutton.png"
+                    add ("UI/drink"+str(orderlist[i+orderdones])+".png")
 
-    if cameraSelect == 8:
+    elif cameraSelect == 8:
         fixed:
             image "cam cas8"
             if drywall.location == 8:
                 image "cam dry1"
             if matysiak.location == 8:
                 image "cam mat1" xalign 0.8
-    if cameraSelect == 9:
+    elif cameraSelect == 9:
         fixed:
             image "cam cas9"
             if drywall.location == 9:
                 image "cam dry1"
             if matysiak.location == 9:
                 image "cam mat7"
-    if cameraSelect == 10:
+    elif cameraSelect == 10:
         fixed:
             image "cam cas10"
             if drywall.location == 10:
@@ -1895,7 +1942,6 @@ label _CASINO_ENTRY_HERE________________________________________________________
                 play sound door
                 jump gocasino
             "I wanna piss right now, where are the toilets at":
-                $ shitcourt = 1
                 play sound "bopis/boris 10.mp3"
                 bb "Right this way sir"
                 play sound door
@@ -1906,6 +1952,7 @@ label _CASINO_ENTRY_HERE________________________________________________________
                 narrater "You enter the bathroom"
                 menu:
                     "Enter stall":
+                        $ shitcourt = 1
                         play sound door
                         scene bath2
                         narrater "You enter the bathroom stall"
@@ -2316,7 +2363,7 @@ label _CASINO_ENTRY_HERE________________________________________________________
                             k "We had some dfrinkss.."
                             k "No i mean I HAD some drinks, he didnt drunk"
                             k "we had such a good time"
-                            "hey simon u were supposed to make barguy shit himself here" #SIMOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOON
+                            #"hey simon u were supposed to make barguy shit himself here" #SIMOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOOON
                             play voiceact barta2
                             b2 "ooooh you had a good time huh???"
                             play voiceact barta3
@@ -2452,6 +2499,21 @@ label _CASINO_ENTRY_HERE________________________________________________________
                     play sound win
                     show foundbeer
                     narrater "you have now beer!!!! zywiec!!!"
+                    if isZlinkDie:
+                        window hide
+                        stop music
+                        play sound jumpscare1
+                        show black:
+                            alpha 0.7
+                        $ renpy.pause(3.0, hard=True)
+                        hide foundbeer with moveoutbottom
+                        b2 "the hell??? well that never happaned before"
+                        k "oh nonnono no NOO"
+                        narrater "the bars and casinos start to smell like some dry kind of drywalll"
+                        narrater "you are SO fucked"
+                        jump casinodoorlock
+                    else:
+                        hide foundbeer
                     hide foundbeer
                     play sound cloth
                     show hand beer with moveinbottom
@@ -3300,6 +3362,22 @@ label _CASINO_ENTRY_HERE________________________________________________________
             play voiceact "decer/dec8.mp3"
             ch "sir i saw NOONE aside from u here, now stop bothering me"
             window hide
+            if isZlinkDie:
+                stop voiceact
+                stop music
+                play sound jumpscare1
+                show black:
+                    alpha 0.7
+                $ renpy.pause(3.0, hard=True)
+                hide chiefcellphone with moveoutbottom
+                ch "what the fuck?"
+                narrater "the chief seems very distressed, very indeed"
+                scene casleftdark
+                play audio run
+                narrater "you take your chance and flee the scene"
+                narrater "but all the games and casino games start to look like some drywall to you"
+                narrater "you are fucked, like FUCKED"
+                jump casinodoorlock
             play audio callingpolice
             $ renpy.pause(7.65,hard=True)
             play voiceact "decer/dec9.mp3"
@@ -3944,6 +4022,7 @@ label _CASINO_ENTRY_HERE________________________________________________________
             $ lastCheckUpdate = renpy.get_game_runtime()
             show screen fanextras
             show screen melonlayerscreen
+            show screen fake_shit
             call screen show_time
             hide screen door_buttons
             hide screen show_time
@@ -3970,6 +4049,8 @@ label _CASINO_ENTRY_HERE________________________________________________________
                 jump casinodrywallgotyou
             if guywho == 2:#(matysiak.attack < renpy.get_game_runtime() and matysiak.attack != 0):# and (matysiak.attack + 2 > renpy.get_game_runtime()) and matysiak.location > 10: # and not debugMode:
                 jump casinomatysiakgotyou
+            if guywho == 3:
+                "barguytwin lol"
             jump end
     label casinodrywallgotyou:
         $ renpy.movie_cutscene("dry.webm")
@@ -4509,6 +4590,8 @@ label _CASINO_LEAVING_HERE______________________________________________________
                                     menu:
                                         "say nothing":
                                             narrator "you choose to stay silent and they drag you away"
+                                            $ renpy.pause(1.5, hard=True)
+                                            jump teprison
                                         "say you aren't happy with this outcome":
                                             $ karolTalkingMad = True
                                             k "FUCK YOU"
